@@ -1,9 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Register - WasteWise{% endblock %}
 {% block content %}
+<style>
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chip { background:#d9f2e3; color:#14543a; border-radius:16px; padding:4px 6px 4px 12px; font-size:14px; }
+  .chip button { margin:0 0 0 6px; padding:0 8px; background:transparent; color:#14543a; font-size:16px; }
+  .addrow { display:flex; gap:8px; align-items:flex-end; }
+  .addrow input { flex:1; }
+</style>
 <div class="card">
   <h2>Register a household</h2>
-  <form method="post">
+  <form method="post" id="reg-form">
     <label for="name">Household name</label>
     <input id="name" name="name" value="{{ request.form.get('name', '') }}" required>
 
@@ -11,11 +18,51 @@
     <input id="members" name="members" type="number" min="1" max="30"
            value="{{ request.form.get('members', '') }}" required>
 
-    <label for="appliances">Appliances (optional, comma separated)</label>
-    <input id="appliances" name="appliances" placeholder="geyser, AC, washing machine"
-           value="{{ request.form.get('appliances', '') }}">
+    <label for="appliance-input">Water appliances you use (optional)</label>
+    <p class="muted" style="margin:2px 0">Type each appliance and press Add. You can add as many as you like,
+       for example: shower, washing machine, geyser tank, drip irrigation.</p>
+    <div class="addrow">
+      <input id="appliance-input" name="appliances_text" list="suggestions"
+             placeholder="Type an appliance, or several separated by commas" autocomplete="off">
+      <button type="button" id="add-btn" style="margin:0">Add</button>
+    </div>
+    <datalist id="suggestions">
+      {% for a in water_appliances %}<option value="{{ a }}">{% endfor %}
+    </datalist>
+    <div class="chips" id="chips"></div>
 
     <button type="submit">Register</button>
   </form>
 </div>
+<script>
+  const chips = document.getElementById("chips");
+  const input = document.getElementById("appliance-input");
+  const existing = {{ chosen|tojson }};
+
+  function addChip(name) {
+    name = name.trim();
+    if (!name) return;
+    const lower = name.toLowerCase();
+    if ([...chips.querySelectorAll("input")].some(i => i.value.toLowerCase() === lower)) return;
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.appendChild(document.createTextNode(name));
+    const hidden = document.createElement("input");
+    hidden.type = "hidden"; hidden.name = "appliances"; hidden.value = name;
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.textContent = "\u00d7"; remove.title = "Remove";
+    remove.onclick = () => chip.remove();
+    chip.append(hidden, remove);
+    chips.appendChild(chip);
+  }
+  function addFromInput() {
+    input.value.split(",").forEach(addChip);
+    input.value = "";
+    input.focus();
+  }
+  document.getElementById("add-btn").onclick = addFromInput;
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addFromInput(); } });
+  document.getElementById("reg-form").addEventListener("submit", addFromInput);
+  existing.forEach(addChip);
+</script>
 {% endblock %}

@@ -15,6 +15,13 @@ RESOURCES = {
     "water": "Water (litres)",
 }
 
+# Suggestions shown while typing; users can also add any appliance of their own
+WATER_APPLIANCES = [
+    "Shower", "Bucket bath", "Washing machine", "Dishwasher", "Toilet (cistern)",
+    "Kitchen tap", "Garden hose / watering", "Car washing", "RO water purifier",
+    "Water tank pump",
+]
+
 db.init_db()
 
 
@@ -25,12 +32,34 @@ def get_household_or_404(household_id):
     return household
 
 
+def parse_appliances(items, extra_text=""):
+    """Clean the appliance names typed by the user: trim, drop empties and duplicates,
+    keep each name short and allow at most 20 appliances."""
+    names = list(items)
+    names += extra_text.split(",")
+    cleaned, seen = [], set()
+    for name in names:
+        name = " ".join(name.split())[:40]
+        if name and name.lower() not in seen:
+            seen.add(name.lower())
+            cleaned.append(name)
+    return cleaned[:20]
+
+
 def is_valid_date(text):
     try:
         datetime.strptime(text, "%Y-%m-%d")
         return True
     except ValueError:
         return False
+
+
+@app.route("/household/<int:household_id>/delete", methods=["POST"])
+def delete_household(household_id):
+    h = get_household_or_404(household_id)
+    db.delete_household(household_id)
+    flash(f"Household '{h['name']}' and all its readings were deleted.", "success")
+    return redirect(url_for("index"))
 
 
 # ---------------------------------------------------------------- home
@@ -43,7 +72,9 @@ def index():
 def register():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
-        appliances = request.form.get("appliances", "").strip()
+        appliances_list = parse_appliances(request.form.getlist("appliances"),
+                                           request.form.get("appliances_text", ""))
+        appliances = ", ".join(appliances_list)
         try:
             members = int(request.form.get("members", ""))
         except ValueError:
@@ -56,7 +87,9 @@ def register():
             household_id = db.add_household(name, members, appliances)
             flash("Household registered. Now add some readings.", "success")
             return redirect(url_for("household", household_id=household_id))
-    return render_template("register.html")
+    return render_template("register.html", water_appliances=WATER_APPLIANCES,
+                           chosen=parse_appliances(request.form.getlist("appliances"),
+                                                   request.form.get("appliances_text", "")))
 
 
 @app.route("/household/<int:household_id>")

@@ -50,7 +50,7 @@ if __name__ == "__main__":
 
     result = analyze_household(df, members=4)
     print("Overall:", result["overall_score"], result["overall_band"])
-    for t in generate_tips(result, leak_detected=True, appliances="geyser, AC"):
+    for t in generate_tips(result, leak_detected=True, appliances="Shower, Washing machine"):
         print("-", t)
 
     print("\nNormal case:")

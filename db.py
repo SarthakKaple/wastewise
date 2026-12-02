@@ -68,6 +68,16 @@ def add_household(name, members, appliances=""):
     return household_id
 
 
+def delete_household(household_id):
+    """Delete a household and everything stored for it (readings, alerts, night checks)."""
+    conn = get_connection()
+    for table in ("readings", "alerts", "night_checks"):
+        conn.execute(f"DELETE FROM {table} WHERE household_id = ?", (household_id,))
+    conn.execute("DELETE FROM household WHERE id = ?", (household_id,))
+    conn.commit()
+    conn.close()
+
+
 def get_household(household_id):
     conn = get_connection()
     row = conn.execute(

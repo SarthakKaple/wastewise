@@ -14,7 +14,13 @@
       <tr>
         <td>{{ h.name }}</td>
         <td>{{ h.members }}</td>
-        <td><a href="{{ url_for('household', household_id=h.id) }}">Open</a></td>
+        <td>
+          <a href="{{ url_for('household', household_id=h.id) }}">Open</a>
+          <form method="post" action="{{ url_for('delete_household', household_id=h.id) }}" style="display:inline; margin-left:12px"
+                onsubmit="return confirm('Delete this household and all its readings? This cannot be undone.')">
+            <button type="submit" style="margin:0; padding:3px 10px; background:#c0392b">Delete</button>
+          </form>
+        </td>
       </tr>
       {% endfor %}
     </table>

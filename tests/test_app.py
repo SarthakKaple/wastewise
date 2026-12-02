@@ -14,7 +14,8 @@ def client(tmp_path, monkeypatch):
     return app_module.app.test_client()
 
 
-def register(client, name="Home", members="4", appliances="geyser, AC"):
+def register(client, name="Home", members="4", appliances=None):
+    appliances = appliances or ["Shower", "Washing machine"]
     return client.post("/register", data={"name": name, "members": members,
                                           "appliances": appliances})
 
@@ -99,3 +100,39 @@ def test_delete_reading_route(client):
     rid = db.get_recent_readings(1)[0]["id"]
     client.post(f"/household/1/delete/{rid}")
     assert db.count_readings(1) == 0
+
+
+def test_register_accepts_own_appliances(client):
+    import db as dbm
+    client.post("/register", data={"name": "Home", "members": "4",
+                                   "appliances": ["Shower", "shower", "  Drip   irrigation "],
+                                   "appliances_text": "Water softener, , RO purifier"})
+    assert dbm.get_household(1)["appliances"] == "Shower, Drip irrigation, Water softener, RO purifier"
+
+
+def test_register_page_offers_suggestions_and_own_entry(client):
+    page = client.get("/register").data
+    assert b'id="appliance-input"' in page and b"Washing machine" in page
+    assert b'type="checkbox"' not in page
+
+
+def test_delete_household_removes_everything(client):
+    import db as dbm
+    register(client)
+    client.post("/household/1/sample")
+    client.post("/household/1/night", data={"date": "2026-11-02", "night": "1000", "morning": "1005"})
+    assert dbm.count_readings(1) == 60
+    r = client.post("/household/1/delete", follow_redirects=True)
+    assert b"deleted" in r.data
+    assert dbm.get_household(1) is None and dbm.count_readings(1) == 0
+    assert dbm.get_night_checks(1) == []
+    assert client.get("/household/1").status_code == 404
+
+
+def test_delete_only_that_household(client):
+    import db as dbm
+    register(client, name="A")
+    register(client, name="B")
+    client.post("/household/2/delete")
+    assert dbm.get_household(1) is not None and dbm.get_household(2) is None
+    assert client.post("/household/99/delete").status_code == 404
