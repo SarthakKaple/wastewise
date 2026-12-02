@@ -2,7 +2,6 @@ import sqlite3
 import pandas as pd
 
 DB_NAME = "wastewise.db"
-DEFAULT_WEIGHTS = {"water": 0.35, "electricity": 0.40, "gas": 0.25}
 
 
 def get_connection():
@@ -39,15 +38,6 @@ def init_db():
             date TEXT NOT NULL,
             resource TEXT NOT NULL,
             message TEXT NOT NULL,
-            FOREIGN KEY (household_id) REFERENCES household(id)
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS settings (
-            household_id INTEGER PRIMARY KEY,
-            w_water REAL NOT NULL,
-            w_electricity REAL NOT NULL,
-            w_gas REAL NOT NULL,
             FOREIGN KEY (household_id) REFERENCES household(id)
         )
     """)
@@ -183,37 +173,6 @@ def add_readings_bulk(rows):
         "INSERT INTO readings (household_id, date, resource, value) VALUES (?, ?, ?, ?)",
         rows,
     )
-    conn.commit()
-    conn.close()
-
-
-# ---- weights (adjustable per household) ----
-def get_weights(household_id):
-    conn = get_connection()
-    row = conn.execute(
-        "SELECT w_water, w_electricity, w_gas FROM settings WHERE household_id = ?",
-        (household_id,),
-    ).fetchone()
-    conn.close()
-    if row is None:
-        return dict(DEFAULT_WEIGHTS)
-    return {"water": row["w_water"], "electricity": row["w_electricity"], "gas": row["w_gas"]}
-
-
-def set_weights(household_id, weights):
-    conn = get_connection()
-    conn.execute(
-        "INSERT OR REPLACE INTO settings (household_id, w_water, w_electricity, w_gas) "
-        "VALUES (?, ?, ?, ?)",
-        (household_id, weights["water"], weights["electricity"], weights["gas"]),
-    )
-    conn.commit()
-    conn.close()
-
-
-def reset_weights(household_id):
-    conn = get_connection()
-    conn.execute("DELETE FROM settings WHERE household_id = ?", (household_id,))
     conn.commit()
     conn.close()
 

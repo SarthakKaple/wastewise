@@ -2,7 +2,7 @@ from tips import generate_tips
 
 
 def make_result(usage, baseline, flagged=None):
-    return {"resources": {"electricity": {
+    return {"resources": {"water": {
         "usage": usage, "baseline": baseline, "score": 0, "band": "Good",
         "flagged_days": flagged or []}}}
 
@@ -22,11 +22,10 @@ def test_leak_tip():
     assert any("leak" in t.lower() for t in tips)
 
 
-def test_geyser_tip_only_when_listed():
-    with_geyser = generate_tips(make_result(150, 100), appliances="geyser")
-    without = generate_tips(make_result(150, 100), appliances="")
-    assert any("Reduce geyser" in t for t in with_geyser)
-    assert not any("Reduce geyser" in t for t in without)
+def test_only_water_tip_text():
+    tips = generate_tips(make_result(150, 100))
+    assert any("showers" in t.lower() for t in tips)
+    assert not any("geyser" in t.lower() or "lpg" in t.lower() for t in tips)
 
 
 def test_repeated_spikes_tip():

@@ -13,8 +13,6 @@ app.secret_key = "wastewise-dev-key"
 
 RESOURCES = {
     "water": "Water (litres)",
-    "electricity": "Electricity (kWh)",
-    "gas": "Gas (kg)",
 }
 
 db.init_db()
@@ -159,33 +157,6 @@ def sample(household_id):
     return redirect(url_for("household", household_id=household_id))
 
 
-# ------------------------------------------------ settings (weights)
-@app.route("/household/<int:household_id>/settings", methods=["GET", "POST"])
-def settings(household_id):
-    h = get_household_or_404(household_id)
-    if request.method == "POST":
-        if request.form.get("reset"):
-            db.reset_weights(household_id)
-            flash("Weights reset to the defaults.", "success")
-            return redirect(url_for("settings", household_id=household_id))
-        try:
-            raw = {r: float(request.form.get(r, "")) for r in RESOURCES}
-        except ValueError:
-            raw = None
-        if raw is None or any(v < 0 for v in raw.values()):
-            flash("Enter each weight as a number that is 0 or more.", "error")
-        elif sum(raw.values()) == 0:
-            flash("At least one weight must be greater than 0.", "error")
-        else:
-            total = sum(raw.values())
-            db.set_weights(household_id, {r: v / total for r, v in raw.items()})
-            flash("Weights saved. The dashboard now uses them.", "success")
-            return redirect(url_for("settings", household_id=household_id))
-    weights = db.get_weights(household_id)
-    pct = {r: round(w * 100) for r, w in weights.items()}
-    return render_template("settings.html", h=h, resources=RESOURCES, pct=pct)
-
-
 # ------------------------------------------- night leak check (water)
 def night_check_rows(household_id):
     rows = []
@@ -264,22 +235,20 @@ def dashboard(household_id):
         flash("Add some readings first to see the dashboard.", "error")
         return redirect(url_for("household", household_id=household_id))
 
-    weights = db.get_weights(household_id)
-    result = analysis.analyze_household(readings, h["members"], weights)
+    result = analysis.analyze_household(readings, h["members"])
     if not result["resources"]:
         flash("No valid readings found. Check your data and try again.", "error")
         return redirect(url_for("household", household_id=household_id))
 
     charts, alerts = build_dashboard_data(readings, h["members"])
-    history = analysis.weekly_score_history(readings, h["members"], weights)
+    history = analysis.weekly_score_history(readings, h["members"])
     checks = night_check_rows(household_id)
     leak = any(c["leak"] for c in checks[:3])  # any of the 3 most recent checks
     tips = generate_tips(result, leak_detected=leak, appliances=h["appliances"])
-    weights_pct = {r: round(w / sum(weights.values()) * 100) for r, w in weights.items()}
     return render_template(
         "dashboard.html", h=h, result=result, charts=charts, alerts=alerts,
         history=history, checks=checks[:5], leak=leak, tips=tips,
-        resources=RESOURCES, weights_pct=weights_pct,
+        resources=RESOURCES,
     )
 
 

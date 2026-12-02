@@ -30,11 +30,12 @@ def test_score_bands():
 
 def test_overall_score_weighted():
     scores = {"water": 100, "electricity": 0, "gas": 0}
-    assert round(overall_score(scores), 2) == 35.0
+    weights = {"water": 0.35, "electricity": 0.40, "gas": 0.25}
+    assert round(overall_score(scores, weights), 2) == 35.0
 
 
-def test_overall_score_missing_resource():
-    # only water given -> weights are renormalised, so the result is its own score
+def test_overall_score_is_water_score():
+    # water is the only resource, so the overall score is the water score
     assert overall_score({"water": 40}) == 40
 
 
@@ -45,7 +46,7 @@ def test_validate_removes_bad_rows():
         "value": [100, 120, -5, None],
     })
     clean = validate(df)
-    assert len(clean) == 1                 # duplicate, negative and missing removed
+    assert len(clean) == 1          # duplicate, negative and missing removed
     assert clean.iloc[0]["value"] == 120   # last duplicate is kept
 
 

@@ -47,24 +47,7 @@ def test_weekly_history_empty_data():
     assert weekly_score_history(empty, members=4) == []
 
 
-def test_weekly_history_uses_weights():
-    df = pd.concat([make_usage(14, 7),
-                    make_usage(14, 0).assign(resource="gas")])
-    # gas stays at 100 (benchmark for 1 member is 0.1, so its own score is capped at 100)
-    h1 = weekly_score_history(df, members=4, weights={"water": 1, "electricity": 0, "gas": 0})
-    assert h1[-1]["overall"] == h1[-1]["scores"]["water"]
-
-
 # ---------- database ----------
-def test_default_and_custom_weights(temp_db):
-    hid = db.add_household("Test", 3)
-    assert db.get_weights(hid) == db.DEFAULT_WEIGHTS
-    db.set_weights(hid, {"water": 0.5, "electricity": 0.3, "gas": 0.2})
-    assert db.get_weights(hid)["water"] == 0.5
-    db.reset_weights(hid)
-    assert db.get_weights(hid) == db.DEFAULT_WEIGHTS
-
-
 def test_same_date_reading_is_replaced(temp_db):
     hid = db.add_household("Test", 3)
     db.add_reading(hid, "2026-11-01", "water", 400)

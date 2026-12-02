@@ -1,7 +1,5 @@
 RESOURCE_TIPS = {
     "water": "Fix dripping taps, take shorter showers and run washing machines only with full loads.",
-    "electricity": "Switch off devices on standby, use the geyser and AC only when needed, and prefer LED lights.",
-    "gas": "Cover pots while cooking, keep burners clean, and use a pressure cooker to save LPG.",
 }
 
 
@@ -21,8 +19,11 @@ def generate_tips(result, leak_detected=False, appliances=""):
             continue
         pct = (info["usage"] - baseline) / baseline * 100
 
-        # Rule 2: usage above the baseline
-        if pct >= 15:
+        # Rule 2: usage well above the baseline
+        if pct >= 40:
+            tips.append(f"{resource.capitalize()} usage is {pct:.0f}% above your normal level. "
+                        f"{RESOURCE_TIPS[resource]}")
+        elif pct >= 15:
             tips.append(f"{resource.capitalize()} usage is {pct:.0f}% above your normal level. "
                         f"{RESOURCE_TIPS[resource]}")
 
@@ -30,13 +31,6 @@ def generate_tips(result, leak_detected=False, appliances=""):
         if len(info["flagged_days"]) >= 3:
             tips.append(f"{resource.capitalize()} had {len(info['flagged_days'])} unusually high days "
                         f"(latest: {info['flagged_days'][-1]}). Check what happened on those days.")
-
-        # Rule 4: appliance-specific advice
-        if resource == "electricity" and pct >= 15:
-            if "geyser" in appliances:
-                tips.append("Reduce geyser time or lower its temperature setting; it is a major electricity user.")
-            if "ac" in appliances.split(",") or "ac" in appliances.split():
-                tips.append("Set the AC to 24-26 C and keep doors and windows closed while it runs.")
 
     # Rule 5: everything is fine
     if not tips:
@@ -47,10 +41,11 @@ def generate_tips(result, leak_detected=False, appliances=""):
 if __name__ == "__main__":
     from datagen import generate_usage
     from analysis import analyze_household
+    import pandas as pd
 
     # make a case with high usage in the last 7 days
     df = generate_usage()
-    mask = (df["date"] >= "2026-10-24") & (df["resource"].isin(["electricity", "water"]))
+    mask = (df["date"] >= "2026-10-24") & (df["resource"] == "water")
     df.loc[mask, "value"] = df.loc[mask, "value"] * 1.6
 
     result = analyze_household(df, members=4)

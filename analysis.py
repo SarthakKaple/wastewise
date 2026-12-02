@@ -2,9 +2,9 @@ import numpy as np
 import pandas as pd
 
 # Reference usage per person per day (used when a household has little history)
-BENCHMARK = {"water": 135, "electricity": 2.2, "gas": 0.10}
-# Default weights for the overall Waste Score
-WEIGHTS = {"water": 0.35, "electricity": 0.40, "gas": 0.25}
+BENCHMARK = {"water": 135}  # litres per person per day (water-only version)
+# Water is the only resource, so the overall score is the water score
+WEIGHTS = {"water": 1.0}
 
 
 # ---------- 1. Cleaning ----------

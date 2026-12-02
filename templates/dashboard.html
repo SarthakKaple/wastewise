@@ -21,8 +21,6 @@
   <p class="muted">Members: {{ h.members }} | Score: 0 = no waste, 100 = severe waste (last 7 days vs your normal level)</p>
   <div class="score-big">{{ result.overall_score }}</div>
   <span class="band {{ result.overall_band|lower }}">{{ result.overall_band }}</span>
-  <p class="muted">Weights: water {{ weights_pct.water }}%, electricity {{ weights_pct.electricity }}%,
-     gas {{ weights_pct.gas }}% - <a href="{{ url_for('settings', household_id=h.id) }}">change</a></p>
   <p><a href="{{ url_for('household', household_id=h.id) }}">Back to household</a></p>
 </div>
 
@@ -124,15 +122,10 @@
   });
 
   if (history.length > 0) {
-    const colors = { water: "#2980b9", electricity: "#e67e22", gas: "#8e44ad" };
-    const datasets = [
-      { label: "Overall", data: history.map(w => w.overall), borderColor: "#222222",
+        const datasets = [
+      { label: "Water Waste Score", data: history.map(w => w.overall), borderColor: "#222222",
         borderWidth: 3, tension: 0.2, pointRadius: 4 }
     ];
-    ["water", "electricity", "gas"].forEach(r => {
-      datasets.push({ label: r, data: history.map(w => (r in w.scores ? w.scores[r] : null)),
-        borderColor: colors[r], borderWidth: 1.5, tension: 0.2, pointRadius: 2 });
-    });
     new Chart(document.getElementById("chart-history"), {
       type: "line",
       data: { labels: history.map(w => w.week_end), datasets: datasets },

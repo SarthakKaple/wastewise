@@ -45,7 +45,7 @@ def test_csv_upload_skips_invalid_rows(client):
            b"2026-11-02,water,-50\n2026-11-02,solar,12\nnot-a-date,water,100\n")
     r = client.post("/household/1/upload", data={"file": (io.BytesIO(csv), "t.csv")},
                     content_type="multipart/form-data", follow_redirects=True)
-    assert b"Uploaded 2 readings. Skipped 3 invalid rows." in r.data
+    assert b"Uploaded 1 readings. Skipped 4 invalid rows." in r.data
 
 
 def test_csv_upload_wrong_columns(client):
@@ -64,27 +64,17 @@ def test_dashboard_needs_readings(client):
 def test_full_flow_sample_data_to_dashboard(client):
     register(client)
     client.post("/household/1/sample")
-    assert db.count_readings(1) == 180
+    assert db.count_readings(1) == 60
     r = client.get("/household/1/dashboard")
     assert r.status_code == 200
-    assert b"Score by resource" in r.data and r.data.count(b"<canvas") == 4  # 3 resources + weekly
+    assert b"Score by resource" in r.data and r.data.count(b"<canvas") == 2  # water + weekly
 
 
-def test_weights_change_dashboard(client):
+def test_dashboard_is_water_only(client):
     register(client)
     client.post("/household/1/sample")
-    client.post("/household/1/settings", data={"water": "100", "electricity": "0", "gas": "0"})
-    assert db.get_weights(1)["water"] == 1.0
-    page = client.get("/household/1/dashboard").data
-    assert b"water 100%" in page
-    client.post("/household/1/settings", data={"reset": "1"})
-    assert db.get_weights(1) == db.DEFAULT_WEIGHTS
-
-
-def test_invalid_weights_rejected(client):
-    register(client)
-    r = client.post("/household/1/settings", data={"water": "0", "electricity": "0", "gas": "0"})
-    assert b"At least one weight" in r.data
+    page = client.get("/household/1/dashboard").data.lower()
+    assert b"electricity" not in page and b"gas" not in page and b"weights" not in page
 
 
 def test_night_leak_flows_to_dashboard(client):
